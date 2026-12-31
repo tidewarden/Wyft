@@ -292,5 +292,37 @@ do
 	on = false W.ListenWuber()
 	GetTime, GetChannelName, JoinTemporaryChannel, LeaveChannelByName, S.tester, W.OnNetwork, B.fb.qAt, GetChannelList = unpack(keep, 1, 8)
 end
+-- the kept driver list: a second read matches, and a price, a let-down or a hidden name written in place shows up
+do
+	local function ok(label, good) if not good then failed = failed + 1 end print((good and "ok   " or "FAIL ") .. label) end
+	local function names(list)
+		local got = {}
+		for i, d in ipairs(list) do got[i] = d.name end
+		return table.concat(got, ", ")
+	end
+	W.drivers = {}
+	local cheap = driver("Cache Cheap", 1000)
+	local dear = driver("Cache Dear", 5000)
+	W.drivers[cheap.key], W.drivers[dear.key] = cheap, dear
+	local first, second = W.DriversSorted(), W.DriversSorted()
+	ok("cache: same order twice", names(first) == "Cache Cheap, Cache Dear" and names(second) == names(first))
+	ok("cache: each read is its own array", first ~= second)
+	cheap.price = 9000
+	ok("cache: a price written in place reorders", names(W.DriversSorted()) == "Cache Dear, Cache Cheap")
+	local letDown = W.LetDown
+	W.LetDown = function(k) return k == dear.key end
+	ok("cache: a let-down moves that driver back", names(W.DriversSorted()) == "Cache Cheap, Cache Dear")
+	W.LetDown = letDown
+	W.db.hidden[dear.key] = true
+	ok("cache: a hidden driver leaves the list", names(W.DriversSorted()) == "Cache Cheap")
+	W.db.hidden[dear.key] = nil
+	local screen = W.UI.Drivers()
+	ok("cache: the screen list matches", names(screen) == "Cache Dear, Cache Cheap")
+	screen[1].price = -1
+	ok("cache: a caller cannot dirty the next screen list", W.UI.Drivers()[1].price >= 0)
+	ok("cache: anyone heard matches the full list", (#W.UI.Drivers(1) > 0) == (#W.UI.Drivers() > 0))
+	W.drivers = {}
+	ok("cache: an empty list is empty", #W.DriversSorted() == 0 and #W.UI.Drivers() == 0 and #W.UI.Drivers(1) == 0)
+end
 if W.lastError then failed = failed + 1 print("lastError: " .. tostring(W.lastError)) end
 os.exit((failed == 0 and #problems == 0) and 0 or 1)

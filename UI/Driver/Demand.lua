@@ -1413,7 +1413,13 @@ W.Listen("BOUNTY", function(kind)
 	end
 end)
 W.Listen("BUSYZONES", function() syncRidersLooking(true); refreshPlacesUI() end)
-W.Listen("DRIVERS", function() syncRidersLooking(true); refreshPlacesUI() end)
+-- The minimap already redraws on DRIVERS. This keeps the toast and the Drive tab mark, and does not read the driver list again.
+W.Listen("DRIVERS", function()
+	maybeRidersLookingToast()
+	local wm = W.Mod("UI.Window")
+	if type(wm) == "table" and type(wm.syncDriveTabMark) == "function" then pcall(wm.syncDriveTabMark) end
+	refreshPlacesUI()
+end)
 W.Listen("DRIVE", function() if dr("IsOpen") == true then clearLookingNotNow() end; syncRidersLooking(false) end)
 W.Listen("SETTINGS", function(key) if key == "ridersWaiting" or key == "drive.watchBounty" then syncRidersLooking(key == "ridersWaiting"); refreshPlacesUI() end end)
 for _, ev in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do W.On(ev, function() syncRidersLooking(false) end) end

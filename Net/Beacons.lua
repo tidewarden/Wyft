@@ -2,7 +2,7 @@
 -- Purpose: D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted,
 --   W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the
 --   whisper push to riders, Q answers, W.SetDriving).
--- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted,
+-- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversListed, W.DriversSorted,
 --   W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'),
 --   W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared),
 --   NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place),
@@ -1288,21 +1288,107 @@ function W.TieRank(key)
 	return v
 end
 
--- All known drivers, VIG first, then sorted by price (as W.OrderPrice has it), the founder first among equal prices, then by W.TieRank
--- (the tables themselves: read only); drivers known only from others' tables last. Hidden drivers are never in the list.
-function W.DriversSorted()
-	local list = {}
-	local anyHidden = maybeHidden() -- nobody hidden (the usual): no key needs looking up
+-- Drivers the lists may show: hidden drivers and another ruleset are left out. The array is a new one each call
+-- (read only: the rows are the live tables). Kept until who is listed changes, so a redraw does not walk W.drivers again.
+local listed = { rows = nil, byKey = {}, n = 0 }
+local function rulesetNow()
 	local ours = type(W.RulesetSure) == "function" and W.RulesetSure() or nil -- (never a guess)
 	if ours == "" then ours = nil end
+	return ours
+end
+local function included(key, d, anyHidden, ours)
+	if type(d) ~= "table" then return false end
+	if anyHidden and W.IsHidden(key) then return false end
+	local drs = d.ruleset
+	if ours and drs and drs ~= "" and drs ~= ours then return false end
+	return true
+end
+local function copyRows(src)
+	local out = {}
+	for i = 1, #src do out[i] = src[i] end
+	return out
+end
+local function listedFresh()
+	local rows = listed.rows
+	if not rows or listed.drivers ~= W.drivers or listed.hiddenFn ~= W.IsHidden or listed.marked ~= Mod.anyMarked then return false end
+	local anyHidden = maybeHidden()
+	local ours = rulesetNow()
+	local hidden = W.db and W.db.hidden
+	if listed.anyHidden ~= anyHidden or listed.ruleset ~= ours or listed.hiddenTable ~= hidden then return false end
+	local n, byKey = 0, listed.byKey
 	for key, d in pairs(W.drivers) do
-		local drs = type(d) == "table" and d.ruleset or nil
-		if not (anyHidden and W.IsHidden(key)) and not (ours and drs and drs ~= "" and drs ~= ours) then
-			list[#list + 1] = d
+		if included(key, d, anyHidden, ours) then
+			n = n + 1
+			if byKey[key] ~= d then return false end
 		end
 	end
+	return n == listed.n
+end
+local function rememberListed(rows, anyHidden, ours)
+	local byKey = listed.byKey
+	for k in pairs(byKey) do byKey[k] = nil end
+	for key, d in pairs(W.drivers) do
+		if included(key, d, anyHidden, ours) then byKey[key] = d end
+	end
+	listed.rows, listed.n = rows, #rows
+	listed.drivers, listed.hiddenFn, listed.marked = W.drivers, W.IsHidden, Mod.anyMarked
+	listed.anyHidden, listed.ruleset = anyHidden, ours
+	listed.hiddenTable = W.db and W.db.hidden
+end
+function W.DriversListed()
+	if listedFresh() then return copyRows(listed.rows) end
+	local rows = {}
+	local anyHidden = maybeHidden()
+	local ours = rulesetNow()
+	for key, d in pairs(W.drivers) do
+		if included(key, d, anyHidden, ours) then rows[#rows + 1] = d end
+	end
+	rememberListed(rows, anyHidden, ours)
+	return copyRows(rows)
+end
+
+-- All known drivers, VIG first, then sorted by price, then by W.TieRank
+-- (the tables themselves: read only); drivers known only from others' tables last. Hidden drivers are never in the list.
+-- The order is kept until a sort input changes: who is listed, a price, who is free, a let-down, or this player's name.
+local ordered = { list = nil, free = {}, down = {}, price = {}, key = {} }
+local function orderFresh()
+	local list = ordered.list
+	if not list or ordered.listed ~= listed.rows or ordered.myKey ~= W.myKey then return false end
+	if ordered.letDown ~= W.LetDown or ordered.seenWaiting ~= W.SeenWaiting then return false end
+	if ordered.cheaper ~= W.CheaperBefore or ordered.freeStanding ~= W.FreeStanding or ordered.pick ~= W.PickBefore then return false end
+	local DL = W.DriverList
+	if ordered.driverList ~= DL or ordered.freeOnly ~= (DL and DL.FreeOnly) then return false end
+	for i = 1, #list do
+		local d = list[i]
+		if ordered.key[i] ~= d.key or ordered.price[i] ~= (d.price or 0) then return false end
+		if ordered.free[i] ~= W.FreeStanding(d) then return false end
+		local down = type(W.LetDown) == "function" and W.LetDown(d.key) and true or false
+		if ordered.down[i] ~= down then return false end
+	end
+	return true
+end
+local function rememberOrder(list)
+	local free, down, price, key = ordered.free, ordered.down, ordered.price, ordered.key
+	for i = #list + 1, #key do free[i], down[i], price[i], key[i] = nil, nil, nil, nil end
+	for i = 1, #list do
+		local d = list[i]
+		key[i], price[i] = d.key, d.price or 0
+		free[i] = W.FreeStanding(d)
+		down[i] = type(W.LetDown) == "function" and W.LetDown(d.key) and true or false
+	end
+	local DL = W.DriverList
+	ordered.list, ordered.listed, ordered.myKey = list, listed.rows, W.myKey
+	ordered.letDown, ordered.seenWaiting = W.LetDown, W.SeenWaiting
+	ordered.cheaper, ordered.freeStanding, ordered.pick = W.CheaperBefore, W.FreeStanding, W.PickBefore
+	ordered.driverList, ordered.freeOnly = DL, DL and DL.FreeOnly
+end
+function W.DriversSorted()
+	W.DriversListed()
+	if orderFresh() then return copyRows(ordered.list) end
+	local list = copyRows(listed.rows)
 	table.sort(list, W.CheaperBefore)
-	return list
+	rememberOrder(list)
+	return copyRows(list)
 end
 
 -- How strongly a driver's card and pin glow: glow 0..1, isCreator. Open drivers are ranked
