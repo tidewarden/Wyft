@@ -775,7 +775,7 @@ end
 
 -- What a queued channel message of a kind is replaced by: a newer one of the same group
 -- (a beacon by a beacon, a Q is not doubled, a bounty by the rider's newer bounty).
-local COALESCE = { Q = "ping", W = "bounty", H = "clickers", E = "eats", U = "baller", VG = "proof" } -- (2.5.0) H: Clickers wanted, never the beacon's key; (2.6.0) E: Wyft Eats courier beacon, never a driver's D; (2.8.2) U: BALLER shades, the newest state wins
+local COALESCE = { Q = "ping", W = "bounty", H = "clickers", E = "eats", TP = "teamPortals", U = "baller", VG = "proof" } -- (2.5.0) H: Clickers wanted, never the beacon's key; (2.6.0) E: Wyft Eats courier beacon, never a driver's D; (2.8.2) U: BALLER shades, the newest state wins
 local lastBeaconState -- the state of the last channel beacon handed to the queue (#19)
 
 -- Sends a message to everyone on the channel: W.SendChannel("D", dest, mapID, ...).
@@ -783,11 +783,11 @@ local lastBeaconState -- the state of the last channel beacon handed to the queu
 -- when on neither network.
 function W.SendChannel(kind, ...)
 	local own = W.OnNetwork()
-	if not CHANNEL_KINDS[kind] or not own and not (W.OnWuber and W.OnWuber()) then return false end
+	if not CHANNEL_KINDS[kind] or not own and (kind == "TP" or not (W.OnWuber and W.OnWuber())) then return false end
 	local slots = W.Mod("Net.ChannelSlots") -- (2.6.5: only drivers send on the channel)
 	if slots.maySend and not slots.maySend(kind, ...) then return false end
 	if not own then return W.CopyToWuber(kind, ...) end -- (our own channel is down: Wuber's alone)
-	local coalesce = COALESCE[kind] or "beacon"
+	local coalesce = kind == "TP" and select(2, ...) == "ask" and "teamPortalAsk" or COALESCE[kind] or "beacon"
 	local urgent = false
 	if kind == "D" then
 		local state = select(7, ...) -- the beacon's state field
@@ -798,7 +798,7 @@ function W.SendChannel(kind, ...)
 		return queued
 	end
 	local queued = enqueue("CHANNEL", nil, kind, W.Encode(kind, ...), coalesce)
-	if queued then W.CopyToWuber(kind, ...) end
+	if queued and kind ~= "TP" then W.CopyToWuber(kind, ...) end
 	return queued
 end
 

@@ -208,6 +208,8 @@ Eats\Handover.lua
 Eats\Track.lua
 Eats\Titles.lua
 Eats\Advert.lua
+Portals\Service.lua
+Portals\Panel.lua
 UI\Eats\Card.lua
 UI\Eats\Console.lua
 UI\Eats\Shop.lua

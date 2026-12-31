@@ -122,17 +122,20 @@ end
 -- Shared by TRADE_SHOW and late pick-up on the first trade event after a /reload mid-trade.
 local function openTradeRecord(late)
 	if not late then clearSavedTrade() end
-	if raidMode() then
-		if not late then DR.trade = nil end
-		return false
-	end
 	local name = W.UnitName("NPC") -- the trade partner's unit token
 	if late and not (name and withPlayer()) then return false end
 	local key = resolve(name)
+	local portals = W.TeamPortals
+	local portal = portals and portals.TradeContext and portals.TradeContext(key)
+	if raidMode() and not portal then
+		if not late then DR.trade = nil end
+		return false
+	end
 	if asked and not late and (not key or key == asked.key) then asked.came = true end
 	local prev = late and savedTrade
 	savedTrade = nil
 	if prev and (not prev.key or not key or prev.key == key) then
+		portal = portal or prev.portal
 		DR.trade = {
 			name = name,
 			key = key or prev.key,
@@ -150,6 +153,8 @@ local function openTradeRecord(late)
 		DR.trade = { name = name, key = key, money = 0, due = 0, mine = 0, theirs = 0, start = purse(), at = now(), late = late or nil,
 			ours = (not late and asked and key and asked.key == key and now() - asked.at <= 3) or nil }
 	end
+	DR.trade.portal = portal
+	if not portal and portals and portals.WarnOtherTrade then portals.WarnOtherTrade(key) end
 	return true
 end
 
@@ -158,8 +163,11 @@ local function nameLate(t)
 	local name = W.UnitName("NPC")
 	local key = resolve(name)
 	if not key or not withPlayer() then return end
-	if raidMode() then DR.trade = nil return end
-	t.name, t.key = name, key
+	local portals = W.TeamPortals
+	local portal = portals and portals.TradeContext and portals.TradeContext(key)
+	if raidMode() and not portal then DR.trade = nil return end
+	t.name, t.key, t.portal = name, key, portal
+	if not portal and portals and portals.WarnOtherTrade then portals.WarnOtherTrade(key) end
 end
 
 local function update()
@@ -235,6 +243,22 @@ end
 
 local function tradeDone(t)
 	if t.counted or not completed(t) then return end
+	-- The portal service uses the same trade evidence as a ride, keyed to the active booking.
+	-- Keep its payments out of the ordinary Warlock customer/earnings ledger.
+	if t.portal then
+		if not t.closedAt then return end
+		local net = (t.money or 0) - (t.mine_money or 0)
+		if net == 0 and t.start and now() - t.closedAt <= FALLBACK_WINDOW then
+			local m = purse()
+			if m then net = m - t.start end
+		end
+		local amount = t.portal.role == "mage" and net or -net
+		if amount > 0 then
+			t.counted = true
+			if W.TeamPortals and W.TeamPortals.RecordTrade then W.TeamPortals.RecordTrade(t.portal, amount) end
+		end
+		return
+	end
 	local amount = (t.money or 0) - (t.mine_money or 0) -- change the driver gave back is not a payment
 	if amount <= 0 and (t.money or 0) <= 0 and t.start and t.closedAt and now() - t.closedAt <= FALLBACK_WINDOW then
 		-- the window closed before its last amount was read: what the purse gained
@@ -297,11 +321,15 @@ W.On("TRADE_CLOSED", function()
 		-- "Trade complete" line may not reach us)
 		t.closedBoth = true
 		W.After(1, function() tradeDone(t) end)
+	elseif t.portal and t.complete then
+		W.After(0.3, function() tradeDone(t) end)
 	end
 	call("Changed")
 end)
 
 W.On("TRADE_REQUEST_CANCEL", function()
+	local t = DR.trade or DR.lastTrade
+	if t and t.portal and not t.counted and (not t.closedAt or now() - t.closedAt <= 5) then t.failed = true end
 	clearSavedTrade()
 end)
 
@@ -330,6 +358,7 @@ W.On("PLAYER_LOGOUT", function()
 		start = t.start,
 		mine = t.mine or 0,
 		theirs = t.theirs or 0,
+		portal = t.portal,
 		closedPending = closedPending or nil,
 		complete = t.complete or nil,
 		closedBoth = t.closedBoth or nil,
@@ -357,6 +386,7 @@ W.On("PLAYER_LOGIN", function()
 				theirs = s.theirs or 0,
 				complete = s.complete or nil,
 				closedBoth = s.closedBoth or nil,
+				portal = s.portal,
 				closedAt = now() - (num(s.closedAge) or 0) - age,
 				at = now(),
 				late = true,
@@ -374,6 +404,7 @@ W.On("PLAYER_LOGIN", function()
 			start = s.start,
 			mine = s.mine or 0,
 			theirs = s.theirs or 0,
+			portal = s.portal,
 			at = now(),
 			late = true,
 		}

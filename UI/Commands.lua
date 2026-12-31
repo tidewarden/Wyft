@@ -870,6 +870,9 @@ local function run(msg)
 		W.Safe("emblem", W.Emblem.Command, rest)
 	elseif cmd == "language" and type(W.Locale) == "table" and type(W.Locale.Command) == "function" then
 		W.Safe("language", W.Locale.Command, rest)
+	elseif cmd == "portal" or cmd == "portals" then
+		local portals = W.Mod("Portals.Panel")
+		if portals.Open then W.Safe("team portals", portals.Open) else help() end
 	elseif cmd == "eats" and type(W.Eats) == "table" and type(W.Eats.Command) == "function" then
 		W.Safe("eats", W.Eats.Command, rest) -- (2.6.0) /wyft eats on | off: Wyft Eats' saved switch (Eats/Switch.lua)
 	elseif cmd == "xmas" then

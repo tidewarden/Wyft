@@ -2554,7 +2554,7 @@ function Mod.maySend(kind, ...)
 	-- window, no budget of their own: the shades going on ("1", "2", "4" with their seconds; the "4" reminder comes at most
 	-- every W.BALLER_SHADES_EVERY and never in combat, an instance or while this account cannot send) and coming off
 	-- ("0" undo, "3" hidden). Any other flag stays off the channel.
-	local side = kind == "H" or kind == "W" or kind == "E"
+	local side = kind == "H" or kind == "W" or kind == "E" or kind == "TP"
 	if kind == "U" then
 		local flag = select(2, ...)
 		side = flag == "0" or flag == "1" or flag == "2" or flag == "3" or flag == "4"

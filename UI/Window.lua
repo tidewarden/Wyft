@@ -411,6 +411,7 @@ local TAB_TIPS = W.LWords(function() return {
 	["Drive"] = W.L["Sell summons: your driver console, crew, messages and earnings (Warlocks and their crews)."],
 	-- (2.5.0) the Clickers tab's tip (UI.Clickers adds the tab at login)
 	Clickers = W.L["Warlocks who need people to click their portal. Offer to click for one."],
+	Portals = W.L["Book a Mage portal for your team at an inn."],
 } end)
 
 -- (design 2, C) The header zone and the tab bar: sizes in one table.
@@ -418,7 +419,7 @@ local HEAD = { h = 56, bar = 56, btn = 32, gap = 8, edge = 16, foldW = 48, hitGa
 UI.HEAD_H = HEAD.h
 UI.TABBAR_H = HEAD.bar
 UI.HEAD_ROW = HEAD.row
-local TAB_GLYPH = { ["Ride"] = "ride", ["Trips"] = "clock", ["Drive"] = "wheel", ["Clickers"] = "click" }
+local TAB_GLYPH = { ["Ride"] = "ride", ["Trips"] = "clock", ["Drive"] = "wheel", ["Clickers"] = "click", ["Portals"] = "summon" }
 local pushed = {}
 
 -- the header buttons right to left: the x, the cog, the fold button (no table made per look)

@@ -159,6 +159,7 @@ W.On("CHAT_MSG_ADDON", function(prefix, text, chan, sender, _, _, localID, chanN
 	end
 	local kind, proto, f = W.Decode(text)
 	if not kind then return end
+	if kind == "TP" and onWuber then return end -- team portals are a Wyft-only protocol
 	-- (W.LabStranger) a private test driver still hears others' beacons (her channels stay judged alive), nothing that
 	-- asks her for anything
 	if kind ~= "D" and kind ~= "X" and W.LabStranger(addr) then return end
