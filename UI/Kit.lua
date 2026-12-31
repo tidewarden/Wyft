@@ -266,31 +266,110 @@ local function sortDrivers(list)
 	return list
 end
 
+-- Screen views of the listed drivers, kept until a shown field or the streaming names change. Each call gets its own
+-- tables: a card writes d.creator on the view it was given, and the next caller must not see that.
+local views = { list = nil, snap = {}, drivers = nil, stream = nil, seen = {} }
+local function snapView(d)
+	return {
+		d.name, d.key, d.x, d.y, d.state, d.team, d.service, d.queue, d.avgSummon, d.rank,
+		d.dest, d.price, d.seats, d.heard, d.mapID, d.badge, W.Plain(d.onCall) == true, W.Plain(d.wuberHour) == true, d.summoner,
+	}
+end
+local function snapMatch(snap, d)
+	return snap[1] == d.name and snap[2] == d.key and snap[3] == d.x and snap[4] == d.y and snap[5] == d.state
+		and snap[6] == d.team and snap[7] == d.service and snap[8] == d.queue and snap[9] == d.avgSummon and snap[10] == d.rank
+		and snap[11] == d.dest and snap[12] == d.price and snap[13] == d.seats and snap[14] == d.heard and snap[15] == d.mapID
+		and snap[16] == d.badge and snap[17] == (W.Plain(d.onCall) == true) and snap[18] == (W.Plain(d.wuberHour) == true)
+		and snap[19] == d.summoner
+end
+local function viewKey(d)
+	if type(d) ~= "table" then return nil end
+	local name = S(d.name)
+	local key = S(d.key) or (name and W.Key(name))
+	if name and key then return key end
+	return nil
+end
+local function viewsFresh(src)
+	local list = views.list
+	if not list or views.drivers ~= W.drivers or views.stream ~= (W.StreamOn and W.StreamOn() or false) then return false end
+	local snap, seen, n = views.snap, views.seen, 0
+	for k in pairs(seen) do seen[k] = nil end
+	for i = 1, #src do
+		local d = src[i]
+		local key = viewKey(d)
+		if key and not seen[key] then
+			seen[key] = true
+			n = n + 1
+			local v = list[n]
+			if type(v) ~= "table" or v.raw ~= d or not snap[n] or not snapMatch(snap[n], d) then return false end
+		end
+	end
+	return n == #list
+end
+local function copyView(v)
+	local out = {}
+	for k, val in pairs(v) do out[k] = val end
+	return out
+end
+local function copyViews(src)
+	local out = {}
+	for i = 1, #src do out[i] = copyView(src[i]) end
+	return out
+end
+
+local function listedDrivers()
+	if type(W.DriversListed) == "function" then
+		local list = call(W.DriversListed)
+		if type(list) == "table" then return list end
+	end
+	if type(W.DriversSorted) == "function" then
+		local list = call(W.DriversSorted)
+		if type(list) == "table" then return list end
+	end
+	local src = {}
+	if type(W.drivers) == "table" then
+		for _, d in pairs(W.drivers) do src[#src + 1] = d end
+	end
+	return src
+end
+
 -- Every driver heard, open first, then busy, then paused; within each a VIG first, then the cheapest.
 -- UI.Drivers(1): just the first one that has a view, in no order (what "is anyone heard" needs: the signal bars ask it at
 -- every redraw, and a view of all forty is a lot to make for a yes or a no); the list is empty exactly when the full list is.
 function UI.Drivers(atMost)
+	if atMost then
+		local src = listedDrivers()
+		for _, d in ipairs(src) do
+			local v = driverView(d)
+			if v then return { v } end
+		end
+		return {}
+	end
 	local src
 	if type(W.DriversSorted) == "function" then
 		local list = call(W.DriversSorted)
 		if type(list) == "table" then src = list end
 	end
-	if not src then
-		src = {}
-		if type(W.drivers) == "table" then
-			for _, d in pairs(W.drivers) do src[#src + 1] = d end
+	if not src then src = listedDrivers() end
+	local built
+	if viewsFresh(src) then
+		built = copyViews(views.list)
+	else
+		built = {}
+		local snap, seen = {}, {}
+		for _, d in ipairs(src) do
+			local v = driverView(d)
+			if v and not seen[v.key] then
+				seen[v.key] = true
+				built[#built + 1] = v
+				snap[#snap + 1] = snapView(d)
+			end
 		end
+		views.list, views.snap, views.drivers = built, snap, W.drivers
+		views.stream = W.StreamOn and W.StreamOn() or false
+		built = copyViews(built)
 	end
-	local out, seen = {}, {}
-	for _, d in ipairs(src) do
-		local v = driverView(d)
-		if v and not seen[v.key] then
-			seen[v.key] = true
-			out[#out + 1] = v
-			if atMost and #out >= atMost then return out end
-		end
-	end
-	return sortDrivers(out)
+	return sortDrivers(built)
 end
 
 function UI.Driver(key)
