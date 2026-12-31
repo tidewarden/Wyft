@@ -21,7 +21,7 @@ local Mod = W.Module("Eats.Advert", { "Eats.Core", "Eats.Switch", "Eats.Mage" })
 if not Eats.ENABLED then return end
 
 -- the maintainer's line (4 Dec, E5 B), sent in English: never through W.L (it goes to other players' chat)
-Eats.ADVERT_LINE = "[Wuber Eats] Conjured food & water, up to 6 stacks for %s. I come to you. Whisper me."
+Eats.ADVERT_LINE = "Conjured food & water, up to 6 stacks for %s. I come to you. Whisper me."
 local MAX = 200 -- bytes at most (as NETK.ADVERT_MAX)
 
 -- Eats.AdvertText() -> the line with this Mage's fee in Wuber's price format ("50s", "2g 50s")

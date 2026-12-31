@@ -508,7 +508,7 @@ UI.HELP = {
 	{ icon = "star", title = "",
 		text = W.L["More users, more drivers. Your list grows with every ride and favourite."] },
 	{ icon = "pin", title = "",
-		text = W.L["Drivers: Wyft adds the [Wuber] tag to your advert for you. Other players' Wyft reads it."] },
+		text = W.L["Drivers: public adverts are optional. No addon tag is added by default; the legacy chat discovery tag is available in Driving settings. No recruitment text is added."] },
 	{ icon = "lock", title = "",
 		text = W.L["Each ruleset is its own world. You only see your own."] },
 	{ icon = "pin", title = "",
@@ -714,7 +714,7 @@ local function syncStarterNote()
 			or W.Lf("Wyft list: %d names from the Wyft Helper, loaded %s. Type /reload to load a newer one.", hl.count, hhmm)
 	end
 	local outdated = type(W.HelperOutdated) == "function" and call(W.HelperOutdated) == true
-	local outdatedText = outdated and W.L["Your Wyft Helper is out of date: wuber.io/helper"] or nil
+	local outdatedText = outdated and W.L["The optional external helper is out of date."] or nil
 	local onStarter = starterVisible()
 	local starterText = (listText and (onStarter and outdatedText) and (listText .. "\n" .. outdatedText))
 		or listText or (onStarter and outdatedText) or nil

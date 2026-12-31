@@ -2031,7 +2031,7 @@ do
 		mt.card = c
 		c.words = { title = W.L["You're a Mage. Riders need your food and water."], -- drawn by a T.Para line (wraps; the card grows)
 			line = W.L["Deliver it with Wyft Eats: riders order from you, and you set your own fee."], -- drawn by a T.Para line (wraps; the card grows)
-			guide = W.L["Watch the 3-minute guide: wuber.io/mage"] } -- drawn by a T.Para line (wraps; the card grows)
+			guide = W.L["Optional external mage guide: wuber.io/mage"] } -- drawn by a T.Para line (wraps; the card grows)
 		c.howOpen = false
 		c.how:Show()
 		c.edit:SetText(MAGE_URL)
@@ -2539,7 +2539,7 @@ do
 		c.link:SetWidth(bw)
 		c.link.label:SetWidth(bw)
 		c.link.label.paraW = bw
-		local linkH = N(c.link.label:SetPara(W.L["Get it at wuber.io/helper"])) or 14
+		local linkH = N(c.link.label:SetPara(W.L["Optional external helper: wuber.io/helper"])) or 14
 		if linkH <= 0 then linkH = 14 end
 		local linkBtnH = math.max(18, math.ceil(linkH))
 		c.link:SetHeight(linkBtnH)

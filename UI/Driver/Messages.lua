@@ -479,11 +479,9 @@ D.screens.messages = function(parent)
 		local m = MESSAGES[kind]
 		local wide = s.isWide()
 		local e = s.editor
-		local sent -- "Sent <when>." (the advert: and that Wyft puts its tag first); the tag itself is never translated
-		if kind == "advert" then
-			sent = wide and W.Lf("sent %s. Wyft adds %s in front.", m[2], "[Wuber]") or W.Lf("Sent %s. Wyft adds %s in front.", m[2], "[Wuber]")
-		else
-			sent = wide and W.Lf("sent %s.", m[2]) or W.Lf("Sent %s.", m[2])
+		local sent = wide and W.Lf("sent %s.", m[2]) or W.Lf("Sent %s.", m[2])
+		if kind == "advert" and W.db and W.db.advertLegacyTag == true then
+			sent = sent .. " " .. W.L["Legacy chat discovery tag is enabled."]
 		end
 		e.when:SetText(wide and (m[1] .. " · " .. sent) or sent)
 		if T.LineExtra then

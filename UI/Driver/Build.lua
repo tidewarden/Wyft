@@ -882,9 +882,9 @@ local function buildControls(v)
 		-- paused for the crew: the pill is greyed, the tip says why
 		if why == "crew" then return D.AdvertWhy(why) end
 		local line = type(plan) == "table" and S(plan.text)
-		return W.L["Posts one line in public chat, always starting [Wuber], so riders find you and get the addon."]
+		return W.L["Posts your service advert in public chat on this click."]
 			.. (line and ("\n\n" .. line) or "")
-			.. "\n\n" .. W.L["Typing your own adverts in Trade? Put Wyft in them: other Wyft players' addons hear it and add you."]
+			.. "\n\n" .. W.L["Optional: enable Legacy chat discovery tag in Settings if you want older clients to find you from public adverts."]
 			.. "\n\n" .. W.L["At most once every 15 minutes, never in combat, only when you click. Change the line in Messages."]
 	end)
 	-- (text fit) Open and Advertise carry the secure Go and Advert overlays, so their size is decided once, here, for every

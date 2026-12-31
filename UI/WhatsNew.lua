@@ -93,7 +93,7 @@ notes["2.6.2"] = {
 }
 notes["2.6.3"] = {
 	title = W.L["What's new in Wyft 2.6"],
-	W.L["Pick a place and press Summon me, click [Book] on [Wuber] chat adverts, and see For you suggestions (works if you use Polestar, a guide or route addon, a waypoint arrow, or your own map pin)."],
+	W.L["Pick a place and press Summon me, click [Book] when it appears on compatible chat adverts, and see For you suggestions (works if you use Polestar, a guide or route addon, a waypoint arrow, or your own map pin)."],
 	W.L["Drivers can open for 15, 30 or 60 minutes, see streaks and all-time earnings, and reply to chat requests with one click."],
 	W.L["Exit the game completely and start it again once: this update adds new files."],
 }

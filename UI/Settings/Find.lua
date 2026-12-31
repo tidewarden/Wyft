@@ -85,7 +85,7 @@ local SUMMARY = {
 		end
 		return W.Lf("Auto-accept %s · your time %dg an hour", onOff(d.autoAccept ~= false, W.LC("auto-accept", "on"), W.LC("auto-accept", "off")), math.floor((N(d.timeValue) or 100000) / 10000 + 0.5))
 	end,
-	driving = function(d) return W.Lf("Badge: %s · advert %s", badgeName(), onOff(d.advertOnline ~= false, W.LC("advert", "on"), W.LC("advert", "off"))) end,
+	driving = function(d) return W.Lf("Badge: %s · advert %s", badgeName(), onOff(d.advertOnline == true, W.LC("advert", "on"), W.LC("advert", "off"))) end,
 	map = function(d)
 		return W.Lf("Map pins %s · minimap %s", onOff(d.mapPins ~= false, W.LC("map pins", "on"), W.LC("map pins", "off")),
 			onOff(not d.minimapHidden, W.LC("minimap", "on"), W.LC("minimap", "off")))

@@ -43,7 +43,7 @@ GF.CATEGORY = nil
 GF.DRAFT_WORDS = W.LWords(function() return {
 	settingName = W.L["Group Finder (preview)"],                                        -- draft
 	settingHint = W.L["Find and be found through the game's Group Finder"],             -- draft
-	note = "Wuber summons to %s",                                                  -- draft: the short note the driver types by hand (%s = destination); must contain "Wuber" (handleResults)
+	note = "Summons to %s",                                                  -- draft: the short note the driver types by hand (%s = destination); matched only for known drivers; legacy notes also accepted (handleResults)
 	listed = W.L["You are listed in the Group Finder"],                                 -- draft: the driver's status line
 	notListed = W.L["You are not listed in the Group Finder"],                          -- draft: the driver's status line
 	listButton = W.L["List me in the Group Finder"],                                    -- draft
@@ -206,10 +206,14 @@ local function handleResults()
 				local info = api.GetSearchResultInfo(ids[i])
 				if type(info) ~= "table" then return end
 				local note, leader = text(info.comment), text(info.leaderName)
-				if not note or not note:lower():find("wuber", 1, true) then return end
+				if not note then return end
 				if not leader then return end -- a secret or missing leader name: nothing to name, nothing to count
 				local key = W.Key(leader)
 				if key == me then return end
+				local low = note:lower()
+				local legacy = low:find("wuber", 1, true) or low:find("wyft", 1, true)
+				-- Match our neutral draft only for drivers already known to the network.
+				if not legacy and not (W.drivers[key] and low:match("^summons to .+")) then return end
 				if W.drivers[key] then
 					local members = readable(info.numMembers)
 					local zone = zoneOf(api, ids[i], key, type(members) == "number" and members or 1)

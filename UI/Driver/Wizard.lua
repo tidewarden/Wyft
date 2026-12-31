@@ -559,7 +559,7 @@ local function paintTwo(w, c)
 			safeScript(r.btn, "OnClick", function()
 				if r.person then
 					if dr("AddPlainHelper", r.person.name, (r.person.role or classRole(r.person.class)) == "lock" and "lock" or nil) then
-						toast(W.Lf("%s added as a clicker (without Wuber)", short(r.person.name)), "info")
+						toast(W.Lf("%s added as a clicker (without the addon)", short(r.person.name)), "info")
 					else
 						toast(W.Lf("Crew is full (%d players)", tonumber(W.Drive.CREW_MAX) or 8), "warn")
 					end

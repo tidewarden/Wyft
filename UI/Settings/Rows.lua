@@ -95,6 +95,7 @@ local KEYWORDS = W.LWords(function() return {
 	[W.L["Hidden drivers"]] = W.L["hide hidden block ignore unhide show"],
 	[W.L["Your badge"]] = W.L["icon crown emblem badge look"],
 	[W.L["Post an advert when I go online"]] = W.L["advert advertise chat trade services online"],
+	[W.L["Legacy chat discovery tag"]] = W.L["advert legacy tag wuber discovery chat cross layer"],
 	[W.L["List me in Wyft's starter list"]] = W.L["new riders starter list find"],
 	[W.L["Note for riders"]] = W.L["note message line text say public riders list row"],
 	[W.L["What riders see about you"]] = W.L["privacy private public see visible shown reveals who sees data information"],
@@ -686,7 +687,7 @@ local function runCheck()
 			res.head:SetText(W.Lf("All %d checks passed. Your game runs Wyft fully.", pass))
 			res.head:SetTextColor(T.RGB("glow"))
 		else
-			res.head:SetText(W.Lf("%d passed, %d not working (Wuber works around them)", pass, fail))
+			res.head:SetText(W.Lf("%d passed, %d not working (Wyft works around them)", pass, fail))
 			res.head:SetTextColor(T.RGB("red"))
 		end
 		-- (language rounds) the lines start under the head's real lines: a head of three lines ("... voir l'onglet

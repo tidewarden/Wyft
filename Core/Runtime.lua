@@ -25,7 +25,7 @@ local Mod = W.Module("Core.Runtime", {})
 function W.Print(...)
 	local parts = { ... }
 	for i = 1, #parts do parts[i] = tostring(parts[i]) end
-	local text = "|cffffffffWuber|r: " .. table.concat(parts, " ")
+	local text = "|cffffffffWyft|r: " .. table.concat(parts, " ")
 	local f = DEFAULT_CHAT_FRAME
 	if f and f.AddMessage then
 		if not pcall(f.AddMessage, f, text) then print(text) end

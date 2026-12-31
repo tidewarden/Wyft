@@ -243,7 +243,10 @@ local function build(win)
 	dy, st.notes.autoInvite = RowsMod.noteUnder(st.controls["drive.autoInvite"], dy, RowsMod.NOTES.inviteNote, true) -- (quick wins; 2.8.0 its mark)
 	dy = toggleRow(drive, dy, "advertOnline", W.L["Post an advert when I go online"], W.L["One line in public chat, by the same click."],
 		W.L["Opening also posts one advert line in public chat. At most once every 15 minutes. Never in combat, never without your click. Change the words in Messages."],
-		function() return db().advertOnline ~= false end, function(on) set("advertOnline", on) end)
+		function() return db().advertOnline == true end, function(on) set("advertOnline", on) end)
+	dy = toggleRow(drive, dy, "advertLegacyTag", W.L["Legacy chat discovery tag"], W.L["Optional [Wuber] tag on your public adverts."],
+		W.L["Older clients use this tag to find drivers through public chat. Off by default; Wyft still uses its compatible addon-message network. No recruitment pitch is added in either mode."],
+		function() return db().advertLegacyTag == true end, function(on) set("advertLegacyTag", on) end)
 	local br
 	br, dy = row(drive, dy, W.L["Your badge"], W.L["On your card, pin and over your head."],
 		W.L["A badge riders see next to your name. Pick one, or none. A founder has the crown in place of none: it shows on the card when no other badge is picked, and it can't be given to anyone else."], 94)
@@ -604,7 +607,7 @@ function UI.LayoutSettings()
 	return Mod.viewLayout()
 end
 
-local TOGGLE_KEYS = { "advanced", "mapPins", "plates", "xmasHat", "myEmblem", "minimap", "sound", "soundMaster", "leadSound", "autoAccept", "autoLeave", "thankWhisper", "advertOnline", "starter", "reduceMotion", "groupFinder", "showDriverNotes", "listButtons", "heardSellers", "thankSellers", "acceptSeller", "onlyWhenOpened", "nextStop", "clickersBoard", "mageTip", "bgAlerts", "drive.autoInvite", "drive.guildHouse", "drive.wuberHourAuto", "drive.autoReply", "drive.autoPublic", "drive.acceptUnder", "drive.kickAfter", "drive.locked" }
+local TOGGLE_KEYS = { "advanced", "mapPins", "plates", "xmasHat", "myEmblem", "minimap", "sound", "soundMaster", "leadSound", "autoAccept", "autoLeave", "thankWhisper", "advertOnline", "advertLegacyTag", "starter", "reduceMotion", "groupFinder", "showDriverNotes", "listButtons", "heardSellers", "thankSellers", "acceptSeller", "onlyWhenOpened", "nextStop", "clickersBoard", "mageTip", "bgAlerts", "drive.autoInvite", "drive.guildHouse", "drive.wuberHourAuto", "drive.autoReply", "drive.autoPublic", "drive.acceptUnder", "drive.kickAfter", "drive.locked" }
 -- The controls show the saved values (something else may have changed them).
 function UI.UpdateSettings()
 	if not st.panel then return end

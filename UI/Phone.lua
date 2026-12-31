@@ -256,7 +256,7 @@ local function signalTip()
 	if hs == "none" then
 		helperTip = helperTip .. "\n" .. W.L["Wyft Helper: not installed."]
 		helperTip = helperTip .. "\n" .. W.L["It finds open drivers on every layer in seconds. Free for Windows."]
-		helperTip = helperTip .. "\n" .. W.L["Get it at wuber.io/helper"]
+		helperTip = helperTip .. "\n" .. W.L["Wyft works without the optional external helper."]
 		return helperTip
 	elseif hs == "elsewhere" then
 		local why = elsewhereTip()

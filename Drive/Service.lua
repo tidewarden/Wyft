@@ -994,7 +994,7 @@ local function warnLowPrice()
 	local dialogs, show = rawget(_G, "StaticPopupDialogs"), rawget(_G, "StaticPopup_Show")
 	if type(dialogs) ~= "table" or type(show) ~= "function" then return end
 	dialogs[LOW_PRICE] = {
-		text = W.L["Wyft also advertises to Wuber users. Wuber sets a price minimum of 1g, so you might lose clients with a lower price."],
+		text = W.L["Wuber clients have a minimum fare of 1g and may not be able to book you. Your price stays as entered."],
 		button1 = W.L["Got it"],
 		timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
 	}
@@ -1724,8 +1724,6 @@ function DR.DefaultAdvertLine()
 	local wh = DR.WuberHourActive() == true
 	local ok, text = pcall(W.AdvertText, dest, DR.EffectivePrice(), wh)
 	if not ok or type(text) ~= "string" then return "" end
-	local tag = W.ADVERT_TAG or "[Wuber]"
-	if text:sub(1, #tag) == tag then text = text:sub(#tag + 1):gsub("^%s+", "") end
 	return text
 end
 

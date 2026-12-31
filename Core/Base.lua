@@ -751,7 +751,8 @@ W.DEFAULTS = {
 	blockedBuild = {},      -- what the game refused, per client build: [build][cap] = true (W.Try)
 	totals = nil,           -- lifetime trip totals (W.AddTrip; built from rides on first load)
 	-- adverts in public chat (driver)
-	advertOnline = true,    -- GO ONLINE also posts one advert line (W.AdvertPlan), by the same click
+	advertOnline = false,   -- opt in before going online also posts your service advert
+	advertLegacyTag = false, -- opt in to the old public-chat discovery marker (network beacons are unaffected)
 	advertAt = nil,         -- time() of our last advert (at most one per W.ADVERT_GAP)
 	directory = {},         -- founder clients: drivers confirmed directly, [key] = { name, lastSeen, dest, ruleset }
 	ruleset = nil,          -- the ruleset at the last login (tools/build-seeds.js reads it)
@@ -1083,7 +1084,12 @@ function W.InitDB()
 	for _, k in ipairs({ "chars", "rides", "favs", "watch", "hidden", "milestones", "toastAt", "blockedBuild", "directory", "tipsSeen", "feedback", "serverRuleset", "serverRulesetChosen", "serverRulesetHeard", "realmAsked", "vigProofs" }) do
 		if type(db[k]) ~= "table" then db[k] = {} end
 	end
-	if type(db.advertOnline) ~= "boolean" then db.advertOnline = true end
+	-- Older installs enabled this by default without a driver choice. Ask for a fresh opt-in once.
+	if db.advertOptInMigrated ~= true then
+		db.advertOnline = false
+		db.advertOptInMigrated = true
+	end
+	if type(db.advertOnline) ~= "boolean" then db.advertOnline = false end
 	if not FX_LEVELS[db.fx] then db.fx = "full" end
 	if not THEME_IDS[db.theme] then db.theme = "classic" end
 	if type(db.plates) ~= "boolean" then db.plates = true end

@@ -292,5 +292,77 @@ do
 	on = false W.ListenWuber()
 	GetTime, GetChannelName, JoinTemporaryChannel, LeaveChannelByName, S.tester, W.OnNetwork, B.fb.qAt, GetChannelList = unpack(keep, 1, 8)
 end
+-- Public advert content and consent: verify the actual text and macro that leave the client.
+do
+	local function ok(label, good) if not good then failed = failed + 1 end print((good and "ok   " or "FAIL ") .. label) end
+	local function unbranded(text)
+		if type(text) ~= "string" then return false end
+		local low = text:lower()
+		return not low:find("wuber", 1, true) and not low:find("wyft", 1, true) and not low:find("sells for you", 1, true)
+	end
+	local line = W.AdvertText("Ratchet", 12500)
+	ok("advert: default is a service line, not an addon pitch", unbranded(line) and line:find("Ratchet", 1, true) and line:find("/w me", 1, true))
+	ok("advert: free fare still works", unbranded(W.AdvertText("Ratchet", 0)) and W.AdvertText("Ratchet", 0):find("FREE", 1, true))
+	ok("advert: discounted fare has no brand", unbranded(W.AdvertText("Ratchet", 6700, true)))
+	ok("advert: rider thanks does not promote the addon", W.Heard.THANKS == "Thanks for the summon!")
+	local custom = "Kodi Kargo - summons to Ratchet. Whisper me!"
+	ok("advert: custom words are not prefixed or suffixed", W.AdvertOwnText(custom) == custom)
+	ok("advert: old leading tags are removed", W.AdvertOwnText("[Wuber] [wuber] " .. custom) == custom)
+	local stock = "Selling summons to Ratchet, 1g. Pay after you land. /w me"
+	for _, name in ipairs({"Wuber", "Wyft"}) do
+		local old = stock .. " or get the " .. name .. " addon. Warlocks: it sells for you too."
+		ok("advert: prior " .. name .. " default pitch is removed", W.AdvertOwnText("[Wuber] " .. old) == stock .. ".")
+	end
+	local big = string.rep("summons ", 30)
+	local clipped = W.AdvertOwnText(big)
+	ok("advert: outgoing text stays within 200 bytes", type(clipped) == "string" and #clipped <= 200)
+	local savedCombat, savedWait, savedBeacon, savedChannels = W.InCombat, W.AdvertWait, W.DriverBeacon, GetChannelList
+	W.InCombat = function() return false end
+	W.AdvertWait = function() return 0 end
+	W.DriverBeacon = function() return nil end
+	GetChannelList = function() return 2, "Trade", false end
+	local savedLegacyTag = W.db.advertLegacyTag
+	W.db.advertLegacyTag = nil
+	local plan = W.AdvertPlan("Ratchet", 12500, { text = custom })
+	ok("advert: manual macro sends exactly custom text", plan and plan.text == custom and plan.macro == "/2 " .. custom)
+	plan = W.AdvertPlan("Ratchet", 12500)
+	ok("advert: default macro is unbranded", plan and unbranded(plan.text) and plan.macro == "/2 " .. plan.text)
+	W.db.advertLegacyTag = true
+	plan = W.AdvertPlan("Ratchet", 12500, { text = custom })
+	ok("advert: explicit legacy discovery opt-in adds exactly one marker", plan and plan.text == "[Wuber] " .. custom and plan.macro == "/2 [Wuber] " .. custom)
+	plan = W.AdvertPlan("Ratchet", 12500)
+	ok("advert: opt-in default adds marker but no recruitment", plan and plan.text == "[Wuber] " .. line)
+	W.db.advertLegacyTag = false
+	plan = W.AdvertPlan("Ratchet", 12500, { text = custom })
+	ok("advert: turning legacy tag off restores the unbranded macro", plan and plan.text == custom)
+	W.db.advertLegacyTag = savedLegacyTag
+	ok("advert: shared addon message prefix stays compatible", W.PREFIX == "WUBER")
+	local legacy = driver("Legacy Lock", 10000)
+	W.drivers[legacy.key] = legacy
+	local heard = W.HeardChatLine("[Wuber] Selling summons to Ratchet, 1g.", legacy.name, "Trade", "trade")
+	ok("advert: incoming legacy tagged adverts are still recognised", heard == legacy.key)
+	W.drivers[legacy.key] = nil
+	W.AdvertWait = function() return 60 end
+	local blocked, why = W.AdvertPlan("Ratchet", 12500, { text = custom })
+	ok("advert: shared cooldown is unchanged", blocked == nil and why == "wait")
+	W.InCombat = function() return true end
+	blocked, why = W.AdvertPlan("Ratchet", 12500, { text = custom })
+	ok("advert: no macro in combat", blocked == nil and why == "combat")
+	W.InCombat, W.AdvertWait, W.DriverBeacon, GetChannelList = savedCombat, savedWait, savedBeacon, savedChannels
+	if W.Eats then
+		local fee = W.Eats.Fee
+		W.Eats.Fee = function() return 5000 end
+		ok("advert: mage service advert is unbranded", unbranded(W.Eats.AdvertText()))
+		W.Eats.Fee = fee
+	end
+	local isOn = W.Mod("UI.Driver.State").advertOn
+	if type(isOn) == "function" then
+		local saved = W.db.advertOnline
+		W.db.advertOnline = nil ok("advert: missing setting is off", not isOn())
+		W.db.advertOnline = false ok("advert: disabled setting stays off", not isOn())
+		W.db.advertOnline = true ok("advert: explicit opt-in is honoured", isOn())
+		W.db.advertOnline = saved
+	end
+end
 if W.lastError then failed = failed + 1 print("lastError: " .. tostring(W.lastError)) end
 os.exit((failed == 0 and #problems == 0) and 0 or 1)

@@ -339,9 +339,9 @@ function Mod.Why()
 	local v, n = parse(s.ver)
 	local my, at, t = mine(), W.Num(s.at), wall()
 	if not (v and my and news(n, my)) or not at or (t > 0 and t - at > U.FORGET) then return nil end
-	if shown then return W.Lf("Update notice: already shown this session (Wuber %s is out).", v) end
+	if shown then return W.Lf("Update notice: already shown this session (Wyft %s is out).", v) end
 	if not noticeOn() then return W.L["Update notice: off (type /wyft updates on)."] end
-	if toldToday(n) then return W.Lf("Update notice: already shown today (Wuber %s is out).", v) end
+	if toldToday(n) then return W.Lf("Update notice: already shown today (Wyft %s is out).", v) end
 	local why = busy()
 	if why == "combat" then return W.L["Update notice: not in combat."] end
 	if why == "toast" then return W.L["Update notice: waits for another message to close."] end

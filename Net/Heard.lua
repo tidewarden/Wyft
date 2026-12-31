@@ -276,7 +276,7 @@ end
 ---------------------------------------------------------------------------
 
 -- The player's own words (they press Enter): a thank you, never an advert. English, as the request whisper above.
-Heard.THANKS = "Thanks for the summon! I found you with the Wyft addon."
+Heard.THANKS = "Thanks for the summon!"
 
 local function changed() W.Fire("HEARD_THANKS") end
 

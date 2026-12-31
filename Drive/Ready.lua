@@ -378,7 +378,7 @@ function DR.Readiness()
 				local n = DR.Shards()
 				s = s .. " " .. tostring(n or "?")
 			elseif not DR.SummonerHasApp(k) then
-				s = W.Lf("%s (no Wuber)", s)
+				s = W.Lf("%s (no addon)", s)
 			elseif peer and (peer.shards or -1) >= 0 then
 				s = s .. " " .. peer.shards
 			end

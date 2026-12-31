@@ -729,7 +729,7 @@ function D.AdvertWhy(why, wait)
 end
 
 local function advertOn()
-	return not (W.db and W.db.advertOnline == false)
+	return W.db ~= nil and W.db.advertOnline == true
 end
 
 -- The frame a secure advert button lies over now, or nil: "go" (the Open pill while closed,

@@ -48,7 +48,7 @@ local amFounder = W.AmFounder
 local plain, str, num = W.Plain, W.Str, W.Num
 
 do
-W.ADVERT_TAG = "[Wuber]"
+W.ADVERT_TAG = "[Wuber]" -- legacy public-chat discovery marker; outgoing only on explicit opt-in
 W.ADVERT_GAP = 900
 NETK.ADVERT_MAX = 200
 local ADVERT_CHANNELS = { "services", "trade", "lookingforgroup", "general" }
@@ -56,33 +56,31 @@ W.ADVERT_CHANNELS = ADVERT_CHANNELS
 W.net.advertsHeard = 0  -- tagged lines heard this session
 W.net.advertsPosted = 0
 
-local DEFAULT_TAIL = ". Pay after you land. /w me or get the Wyft addon. Warlocks: it sells for you too."
-local OLD_TAIL = ". Pay after you land. /w me or use my Wyft addon (on curse), you can also set it up and become a driver"
-local DEFAULT_TAIL_PATTERNS = { DEFAULT_TAIL:gsub("%p", "%%%0"), OLD_TAIL:gsub("%p", "%%%0") }
+local DEFAULT_TAIL = ". Pay after you land. /w me."
+-- Only these exact former stock tails are stripped from saved/copied adverts.
+local LEGACY_TAILS = {
+	". Pay after you land. /w me or get the Wyft addon. Warlocks: it sells for you too.",
+	". Pay after you land. /w me or get the Wuber addon. Warlocks: it sells for you too.",
+	". Pay after you land. /w me or use my Wyft addon (on curse), you can also set it up and become a driver",
+	". Pay after you land. /w me or use my Wuber addon (on curse), you can also set it up and become a driver",
+}
+local DEFAULT_TAIL_PATTERN = DEFAULT_TAIL:gsub("%p", "%%%0")
 
 -- The advert line for a dest and price (copper): at most 200 bytes, no links or codes.
--- (2.9.1) wuberHour: when true, uses the "It's gone 4:20pm, it's WUBER HOUR" voice (WUBER HOUR kept in English).
+-- The old hour-specific promotional wording is no longer generated; keep the effective fare.
 function W.AdvertText(dest, price, wuberHour)
 	local d = W.CleanDest(dest)
 	local p = W.ExactPlace and W.ExactPlace(d)
 	if p then d = p.name end
 	price = math.max(W.MIN_PRICE, localInt(price) or W.MIN_PRICE)
-	if wuberHour then
-		local body
-		if d ~= "" and d ~= "Unknown" then
-			body = "It's gone 4:20pm, it's WYFT HOUR! Summons to " .. d .. " " .. W.Money(price)
-		else
-			body = "It's gone 4:20pm, it's WYFT HOUR! Summons " .. W.Money(price)
-		end
-		return W.Clean(W.ADVERT_TAG .. " " .. body, NETK.ADVERT_MAX)
-	end
+	-- The caller supplies the effective fare, including any opted-in discount.
 	local head
 	if d ~= "" and d ~= "Unknown" then
 		head = "Selling summons to " .. d .. ", " .. W.Money(price)
 	else
 		head = "Selling summons, " .. W.Money(price)
 	end
-	return W.Clean(W.ADVERT_TAG .. " " .. head .. DEFAULT_TAIL, NETK.ADVERT_MAX)
+	return W.Clean(head .. DEFAULT_TAIL, NETK.ADVERT_MAX)
 end
 
 -- The game names its own channels in the client's language: "Allgemein - Dalaran" on a German
@@ -177,8 +175,8 @@ function W.AdvertWait()
 	return math.max(0, math.floor(left + 0.5))
 end
 
--- The driver's own advert line (2.0, the driver engine's "My advert line"): the tag always
--- first, no links or codes, at most 200 bytes. Returns the line, or nil and why ("text":
+-- The driver's own advert line (2.0, the driver engine's "My advert line"): no automatic tag,
+-- no links or codes, at most 200 bytes. Returns the line, or nil and why ("text":
 -- nothing left; "spam" and W.SpamReason's reason). A short word like "a" or "I" is fine in a
 -- sentence: only W.SpamReason's "letters" rule is not applied to whole lines.
 -- An advert line without what Wuber filled in (for the spam check): the player's guild name,
@@ -216,16 +214,19 @@ function W.AdvertOwnText(text)
 		low = t:lower()
 	end
 	if t == "" then return nil, "text" end
+	for _, tail in ipairs(LEGACY_TAILS) do
+		if t:sub(-#tail) == tail then
+			t = t:sub(1, #t - #tail) .. DEFAULT_TAIL
+			break
+		end
+	end
 	-- (playtest) Wuber's own default line says "Selling summons ... Pay after you land": the word filter is for the
 	-- driver's own words, so the fixed words of the default pass, and only its place and fare are checked
 	local dest, fare
-	for _, pat in ipairs(DEFAULT_TAIL_PATTERNS) do
-		dest, fare = t:match("^Selling summons to (.-), ([%w ]+)" .. pat .. "$")
-		if not dest then fare = t:match("^Selling summons, ([%w ]+)" .. pat .. "$") end
-		if fare then break end
-	end
+	dest, fare = t:match("^Selling summons to (.-), ([%w ]+)" .. DEFAULT_TAIL_PATTERN .. "$")
+	if not dest then fare = t:match("^Selling summons, ([%w ]+)" .. DEFAULT_TAIL_PATTERN .. "$") end
 	if fare and not (W.SentenceSpam and W.SentenceSpam((dest or "") .. " " .. fare)) then
-		return W.Clean(W.ADVERT_TAG .. " " .. t, NETK.ADVERT_MAX + #W.ADVERT_TAG + 1)
+		return W.Clean(t, NETK.ADVERT_MAX)
 	end
 	-- (2.9.1) WUBER HOUR default line (always English): validate W.SentenceSpam on dest only
 	local whDest, whFare = t:match("^It's gone 4:20pm, it's WYFT HOUR! Summons to (.-) ([%w ]+)$")
@@ -235,14 +236,14 @@ function W.AdvertOwnText(text)
 	end
 	if whFare then
 		if whDest and W.SentenceSpam and W.SentenceSpam(whDest) then return nil, "spam", W.SentenceSpam(whDest) end
-		return W.Clean(W.ADVERT_TAG .. " " .. t, NETK.ADVERT_MAX + #W.ADVERT_TAG + 1)
+		return W.Clean(t, NETK.ADVERT_MAX)
 	end
 	-- (the spam check reads the driver's own words, not what Wuber
 	-- filled in: the guild's name, the service name and the fare never trip it)
 	local why = W.SentenceSpam and W.SentenceSpam(W.AdvertWords(t), true)
 	if why and why ~= "letters" then return nil, "spam", why end
-	-- the editor's limit counts the driver's own words; the tag and its space go in front on top of it
-	return W.Clean(W.ADVERT_TAG .. " " .. t, NETK.ADVERT_MAX + #W.ADVERT_TAG + 1)
+	-- No automatic addon tag or promotional wording; send only the validated advert.
+	return W.Clean(t, NETK.ADVERT_MAX)
 end
 
 -- A joined channel by its number: index, name, base; nil when that number is not joined.
@@ -260,7 +261,7 @@ end
 -- What a click would post now: { macro = "/2 [Wuber] ...", text, channel, index, base }, or
 -- nil and why: "combat", "wait" (and the seconds left), "channel" (none joined), "text",
 -- "spam" (and W.SpamReason's reason). opts (2.0, optional): text = the driver's own line
--- (W.AdvertOwnText: tag added, spam-checked); channel = a channel number to post in (the
+-- (W.AdvertOwnText: spam-checked, no added tag); channel = a channel number to post in (the
 -- engine picks the joined advert channel posted to longest ago); a number that is not
 -- joined falls back to W.AdvertChannel().
 function W.AdvertPlan(dest, price, opts)
@@ -282,6 +283,9 @@ function W.AdvertPlan(dest, price, opts)
 	else
 		text = W.AdvertText(dest, price)
 	end
+	-- Some older clients use the public tag as a cross-layer discovery hint. It is an explicit
+	-- opt-in, not a condition of using the WUBER addon-message protocol or the manual Advertise button.
+	if db().advertLegacyTag == true then text = W.Clean(W.ADVERT_TAG .. " " .. text, NETK.ADVERT_MAX) end
 	if text == "" or text:find("[|\r\n]") then return nil, "text" end
 	return { macro = "/" .. idx .. " " .. text, text = text, channel = cname, index = idx, base = base }
 end
@@ -611,7 +615,7 @@ function W.NetStatusLines()
 	if #parts > 0 then drivers = W.Lf("Drivers online: %s (%s).", #list, table.concat(parts, "; "))
 	else drivers = W.Lf("Drivers online: %s.", #list) end
 	local adverts = W.net.advertsHeard or 0
-	drivers = drivers .. " [Wuber] adverts heard: " .. adverts .. "."
+	drivers = drivers .. " Legacy tagged adverts heard: " .. adverts .. "."
 	-- the ruleset on the network line (old subcommands print no more lines than before)
 	return { net .. " " .. W.Lf("Ruleset: %s.", W.Ruleset() or W.L["unknown"]), drivers }
 end

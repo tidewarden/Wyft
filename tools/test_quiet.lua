@@ -22,7 +22,7 @@ end
 local bad = 0
 local function check(name, ok) print((ok and "ok   " or "FAIL ") .. name) if not ok then bad = bad + 1 end end
 local QUIET = { sound = false, fx = "off", plates = false, emblems = false, xmasHat = false,
-	ridersWaiting = false, suggestions = false }
+	ridersWaiting = false, suggestions = false, advertOnline = false, advertLegacyTag = false }
 -- gone from the screen: off at every login, so the message code never sends anything about them
 local GONE = { "ballerShades", "ballerOthers", "glowMine", "glowOthers" }
 local function quiet(db)
@@ -37,7 +37,7 @@ check("a new player starts with the extras off" .. (why and " (" .. why .. ")" o
 
 -- what 1.0.10 saved for everyone
 local function old()
-	return { sound = true, fx = "full", plates = true, ballerShades = true, ballerOthers = true, glowMine = true, glowOthers = true,
+	return { advertOnline = true, sound = true, fx = "full", plates = true, ballerShades = true, ballerOthers = true, glowMine = true, glowOthers = true,
 		xmasHat = true, suggestions = true, popupsOff = true, coach = true, progressReady = true, milestones = { first = 10 },
 		stow = { found = { cat = 1 } }, favOnline = true, driverSounds = "fares" }
 end
@@ -51,7 +51,7 @@ check("favourite notes, flight offers and the clickers board stay on",
 check("the Driver sounds choice stays, for when Sounds is turned on again", db.driverSounds == "fares")
 
 -- the player turns everything on again, the way the switches save it (nil is on for emblems)
-local ON = { sound = true, fx = "full", plates = true, xmasHat = true, ridersWaiting = true, suggestions = true }
+local ON = { sound = true, fx = "full", plates = true, xmasHat = true, ridersWaiting = true, suggestions = true, advertOnline = true, advertLegacyTag = true }
 for k, v in pairs(ON) do db[k] = v end
 db.emblems = nil
 for _, k in ipairs(GONE) do db[k] = true end

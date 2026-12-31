@@ -38,7 +38,7 @@ local DR = W.Drive
 local plain, str = W.Plain, W.Str
 
 DR.TEXT_MAX = 190   -- what one whisper may hold, so that its macro line still fits
-DR.ADVERT_MAX = 200 -- the advert line (W.AdvertPlan adds the [Wuber] tag)
+DR.ADVERT_MAX = 200 -- the complete public advert line
 DR.MACRO_MAX = 255  -- what one macro may hold
 
 -- {service} {guild} {dest} {price} {keyword} {name} {paid} {due} {reason} {payto} {places}

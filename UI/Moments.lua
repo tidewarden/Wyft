@@ -711,7 +711,7 @@ local function rankBragLine(f)
 		if copper <= 0 then return nil end
 		local ch = W.Char()
 		if type(ch) == "table" and ch.firstFareBrag then return nil end
-		return "[Wuber] " .. myShortName() .. " just took their first Wyft fare (" .. money(copper) .. ")."
+		return myShortName() .. " just took their first summon fare (" .. money(copper) .. ")."
 	end
 	local rung = N(f.rung)
 	local n = N(f.rankN)
@@ -725,34 +725,34 @@ local function rankBragLine(f)
 	-- a run of four digits is refused by the line checks (a phone-number look), so 1000 is written 1,000
 	n = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	if title == "Has The Knowledge" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and Has The Knowledge."
+		return who .. " has summoned " .. n .. " riders and Has The Knowledge."
 	end
 	if title == "Been Busy, Mate?" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and Been Busy, Mate?"
+		return who .. " has summoned " .. n .. " riders and Been Busy, Mate?"
 	end
 	if title == "2 Mins Away" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and is 2 Mins Away."
+		return who .. " has summoned " .. n .. " riders and is 2 Mins Away."
 	end
 	if title == "Free Mints" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and has Free Mints."
+		return who .. " has summoned " .. n .. " riders and has Free Mints."
 	end
 	if title == "Knows a Shortcut" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and Knows a Shortcut."
+		return who .. " has summoned " .. n .. " riders and Knows a Shortcut."
 	end
 	if title == "Card Machine's Broken" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and the Card Machine's Broken."
+		return who .. " has summoned " .. n .. " riders and the Card Machine's Broken."
 	end
 	if title == "High Mileage" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and reached High Mileage."
+		return who .. " has summoned " .. n .. " riders and reached High Mileage."
 	end
 	if title == "The Dispatcher" or title == "Lord of the Rift" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and is now " .. title .. "."
+		return who .. " has summoned " .. n .. " riders and is now " .. title .. "."
 	end
 	if title == "Literally Uber" then
-		return "[Wuber] " .. who .. " has summoned " .. n .. " riders and is Literally Uber."
+		return who .. " has summoned " .. n .. " riders and is Literally Uber."
 	end
 	local art = title:match("^[AEIOUaeiou]") and "an " or "a "
-	return "[Wuber] " .. who .. " has summoned " .. n .. " riders and is now " .. art .. title .. "."
+	return who .. " has summoned " .. n .. " riders and is now " .. art .. title .. "."
 end
 
 local function wireRank(f)
@@ -969,7 +969,7 @@ function UI.FirstFareCard()
 	end
 	f.head:SetText(W.Lf("%s from %s", money(copper), who))
 	f.sub:SetText(W.Lf("%s \194\183 %s of %s to %s", W.L[title], n, math.floor(nextAt), W.L[nextTitle]))
-	T.Tip(f.pill, W.L["Tell the guild"], W.L["Posts one line in guild chat, on this click: your first Wyft fare. Party or raid chat when you have no guild. Once per character."])
+	T.Tip(f.pill, W.L["Tell the guild"], W.L["Posts one line in guild chat, on this click: your first summon fare. Party or raid chat when you have no guild. Once per character."])
 	ch.firstFareSeen = true
 	local Sh = UI.Share
 	if type(Sh) == "table" and type(Sh.Sync) == "function" then call(Sh.Sync) end
