@@ -108,6 +108,58 @@ do
 	check("booking", W.DriverList.OpenFor("Ratchet"))
 	W.LetDown, W.IsFav = letDown, isFav
 end
+-- Equal fares: compare each rider to their own baseline. All five drivers
+-- are directly heard, available and equally priced. Change one thing at a
+-- time so a status preference cannot be mistaken for insertion order.
+do
+	local original, rider, isVig, creator = W.drivers, W.myKey, W.IsVig, W.IsCreator
+	local baseline, counts = {}, { 0, 0, 0, 0, 0 }
+	local function run(label, marked)
+		local chosen = W.Key("Driver" .. marked)
+		W.IsVig = function(key) return label == "VIG" and key == chosen end
+		W.IsCreator = function(key) return label == "creator" and key == chosen end
+		W.drivers = {}
+		local indexes = {}
+		for i = 1, 5 do
+			local index = label == "reverse" and 6 - i or i
+			local d = driver("Driver" .. index, 10000)
+			d.creator, d.vig = W.IsCreator(d.key), W.IsVig(d.key)
+			W.drivers[d.key], indexes[d.key] = d, index
+		end
+		local changed, mismatch = 0, 0
+		for i = 1, 1000 do
+			W.myKey = "rider" .. i
+			local plan = W.Booking.Plan("Ratchet")
+			local list = W.DriverList.Sorted("offer")
+			assert(plan.count == 5 and #list == 5, "missing tied driver for " .. W.myKey)
+			local first = plan.drivers[1].key
+			if list[1].key ~= first then mismatch = mismatch + 1 end
+			if label == "baseline" then
+				baseline[i] = first
+				local index = indexes[first]
+				counts[index] = counts[index] + 1
+			elseif baseline[i] ~= first then
+				changed = changed + 1
+			end
+		end
+		local good = changed == 0 and mismatch == 0
+		if not good then failed = failed + 1 end
+		print((good and "ok   " or "FAIL ") .. "tie " .. label .. " " .. marked
+			.. ": changed first picks=" .. changed .. ", list/plan differences=" .. mismatch)
+	end
+	run("baseline", 0)
+	run("reverse", 0)
+	for i = 1, 5 do
+		run("VIG", i)
+		run("creator", i)
+	end
+	W.drivers, W.myKey, W.IsVig, W.IsCreator = original, rider, isVig, creator
+	-- Catch a fixed winner without requiring a particular distribution.
+	print("Tie results for 1000 rider keys: " .. table.concat(counts, ","))
+	for i, count in ipairs(counts) do
+		assert(count > 0, "Driver" .. i .. " never won a tie in the fixture")
+	end
+end
 -- a fare of 0: allowed, said as FREE, first in the list, and nothing is ever owed for it
 do
 	local function ok(label, good) if not good then failed = failed + 1 end print((good and "ok   " or "FAIL ") .. label) end
