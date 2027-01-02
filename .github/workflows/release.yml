@@ -29,6 +29,8 @@ jobs:
         run: lua5.1 tools/test_import.lua
       - name: Check the extras are off by default
         run: lua5.1 tools/test_quiet.lua
+      - name: Check earnings by destination
+        run: lua5.1 tools/test_destinations.lua
 
   release:
     needs: test
